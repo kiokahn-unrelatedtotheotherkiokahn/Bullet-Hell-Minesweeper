@@ -3,6 +3,7 @@ package com.MindSweeper;
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Net;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -12,6 +13,9 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.net.HttpStatus;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
 
 public class Main implements ApplicationListener {
 
@@ -19,12 +23,20 @@ public class Main implements ApplicationListener {
     private final int ROWS = 21;
     private final int COLS = 21;
     private final int TILE_SIZE = 50;
-    private final int MINES = 10;
+    private final int MINES = 50;
     private float timer = 0;
+
 
     private final float WORLD_WIDTH = COLS * TILE_SIZE;
     private final float WORLD_HEIGHT = ROWS * TILE_SIZE;
 
+    //Firebase
+
+    private final String projectId = "bullet-hell-mindsweeper";
+    private final String apiKey = "AIzaSyAArW5TOjaLAwIEY2Kh6Gt1MYlTds1q26o";
+    private final String collection = "scores";
+    private final String documentId = "AyOBQd2RvVDLgG0mNkmc";
+    private boolean scoreRequested;
     // Player settings
     private final float PLAYER_SIZE = 24;
 
@@ -109,6 +121,7 @@ public class Main implements ApplicationListener {
         mines = new boolean[ROWS][COLS];
         revealed = new boolean[ROWS][COLS];
         flagged = new boolean[ROWS][COLS];
+        scoreRequested=false;
 
         // Start in the exact center of the center tile.
         int centerRow = ROWS / 2;
@@ -599,6 +612,7 @@ public class Main implements ApplicationListener {
 
         } else if (won) {
 
+
             font.setColor(Color.GREEN);
 
             font.draw(
@@ -608,6 +622,11 @@ public class Main implements ApplicationListener {
                 WORLD_HEIGHT / 2
             );
             font.draw(batch, "Final Time: " + (int) timer, WORLD_WIDTH/2 - 70, WORLD_HEIGHT/2 - 30);
+            if (!scoreRequested) {
+                scoreRequested = true;
+                getScoreFromFirebase((int) timer);
+            }
+
         }
 
         batch.end();
@@ -634,6 +653,181 @@ public class Main implements ApplicationListener {
     }
 
     // --------------------------------
+    // FIREBASE GET SCORE
+    // --------------------------------
+
+    public void getScoreFromFirebase(int finalScore) {
+
+        String url = "https://firestore.googleapis.com/v1/projects/"
+            + projectId
+            + "/databases/(default)/documents/"
+            + collection
+            + "/"
+            + documentId
+            + "?key="
+            + apiKey;
+
+        Net.HttpRequest request =
+            new Net.HttpRequest(Net.HttpMethods.GET);
+
+        request.setUrl(url);
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+
+            @Override
+            public void handleHttpResponse(Net.HttpResponse httpResponse) {
+
+                int status = httpResponse.getStatus().getStatusCode();
+
+                if (status == 200) {
+
+                    JsonValue base = new JsonReader().parse(
+                        httpResponse.getResultAsString()
+                    );
+
+                    JsonValue fields = base.get("fields");
+
+                    // Read existing leaderboard scores.
+                    // A value of 0 means an empty position.
+
+                    int first = readScore(fields, "Best time");
+                    int second = readScore(fields, "time2");
+                    int third = readScore(fields, "time3");
+
+                    // Lower times are better.
+
+                    if (first == 0 || finalScore < first) {
+
+                        third = second;
+                        second = first;
+                        first = finalScore;
+
+                    } else if (second == 0 || finalScore < second) {
+
+                        third = second;
+                        second = finalScore;
+
+                    } else if (third == 0 || finalScore < third) {
+
+                        third = finalScore;
+                    }
+
+                    // Upload the updated leaderboard.
+                    updateScoreInFirebase(first, second, third);
+
+                } else {
+
+                    Gdx.app.log("Firebase",
+                        "GET Error: " + status
+                            + " - " + httpResponse.getResultAsString());
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.log("Firebase", "Connection Error", t);
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.log("Firebase", "Request Cancelled");
+            }
+        });
+    }
+
+
+    // --------------------------------
+    // READ FIREBASE SCORE
+    // --------------------------------
+
+    private int readScore(JsonValue fields, String fieldName) {
+
+        if (fields == null || fields.get(fieldName) == null) {
+            return 0;
+        }
+
+        return Integer.parseInt(
+            fields.get(fieldName).getString("integerValue")
+        );
+    }
+
+
+    // --------------------------------
+    // FIREBASE UPDATE SCORE
+    // --------------------------------
+
+    public void updateScoreInFirebase(int first, int second, int third) {
+
+        String url = "https://firestore.googleapis.com/v1/projects/"
+            + projectId
+            + "/databases/(default)/documents/"
+            + collection
+            + "/"
+            + documentId
+            + "?key="
+            + apiKey
+            + "&updateMask.fieldPaths=%60Best%20time%60"
+            + "&updateMask.fieldPaths=time2"
+            + "&updateMask.fieldPaths=time3";
+
+        Net.HttpRequest request =
+            new Net.HttpRequest(Net.HttpMethods.POST);
+
+        request.setUrl(url);
+        request.setHeader("Content-Type", "application/json");
+        request.setHeader("X-HTTP-Method-Override", "PATCH");
+
+
+
+        String jsonBody =
+            "{"
+                + "\"fields\": {"
+                + "\"Best time\": { \"integerValue\": \"" + first + "\" },"
+                + "\"time2\": { \"integerValue\": \"" + second + "\" },"
+                + "\"time3\": { \"integerValue\": \"" + third + "\" }"
+                + "}"
+                + "}";
+
+        request.setContent(jsonBody);
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+
+            @Override
+            public void handleHttpResponse(Net.HttpResponse httpResponse) {
+
+                int status = httpResponse.getStatus().getStatusCode();
+
+                if (status == 200) {
+
+                    Gdx.app.log("Firebase",
+                        "Leaderboard updated!"
+                            + "\n1st time: " + first
+                            + "\n2nd time: " + second
+                            + "\n3rd time: " + third);
+
+                } else {
+
+                    Gdx.app.log("Firebase",
+                        "Update Error: " + status
+                            + " - " + httpResponse.getResultAsString());
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.log("Firebase", "Connection Error", t);
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.log("Firebase", "Request Cancelled");
+            }
+        });
+    }
+
+
+
+    // --------------------------------
     // LIBGDX METHODS
     // --------------------------------
 
@@ -654,6 +848,12 @@ public class Main implements ApplicationListener {
 
     @Override
     public void dispose() {
+
+        shapeRenderer.dispose();
+        batch.dispose();
+        font.dispose();
+    }
+}
 
         shapeRenderer.dispose();
         batch.dispose();
