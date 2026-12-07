@@ -1,1 +1,4 @@
-.gitkeep
+bigCircles.png
+hugeCircle.png
+knives.png
+smallCircles.png
