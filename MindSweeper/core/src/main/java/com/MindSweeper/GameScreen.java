@@ -38,7 +38,7 @@ public class GameScreen implements Screen {
 
     // Firebase leaderboard settings
     private final String projectId = "bullet-hell-mindsweeper";
-    private final String apiKey = "YOUR_API_KEY";
+    private final String apiKey = "AIzaSyAArW5TOjaLAwIEY2Kh6Gt1MYlTds1q26o";
     private final String collection = "scores";
     private String documentId;
     private boolean scoreRequested;
@@ -718,6 +718,14 @@ public class GameScreen implements Screen {
         }
 
         return count;
+    }
+
+    // --------------------------------
+    // SPAWN BULLET PATTERNS
+    // --------------------------------
+
+    public void spawnBullets(){
+
     }
 
     // --------------------------------

@@ -27,6 +27,8 @@ public class MenuScreen implements Screen {
     private float easyY;
     private float mediumY;
     private float hardY;
+    private int screenWidth = Gdx.graphics.getWidth();
+    private int screenHeight = Gdx.graphics.getHeight();
 
     public MenuScreen(Main game) {
         this.game = game;
@@ -37,21 +39,19 @@ public class MenuScreen implements Screen {
         font.getData().setScale(1.5f);
 
         camera = new OrthographicCamera();
-        updateLayout(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        updateLayout(screenWidth, screenHeight);
     }
 
     private void updateLayout(int width, int height) {
-        if (width <= 0 || height <= 0) {
-            return;
+        if (!(width <= 0 || height <= 0)) {
+            camera.setToOrtho(false, width, height);
+            camera.update();
+
+            buttonX = (width - buttonWidth) / 2f;
+            easyY = height / 2f + 15;
+            mediumY = easyY - buttonHeight - 18;
+            hardY = mediumY - buttonHeight - 18;
         }
-
-        camera.setToOrtho(false, width, height);
-        camera.update();
-
-        buttonX = (width - buttonWidth) / 2f;
-        easyY = height / 2f + 15;
-        mediumY = easyY - buttonHeight - 18;
-        hardY = mediumY - buttonHeight - 18;
     }
 
     @Override
