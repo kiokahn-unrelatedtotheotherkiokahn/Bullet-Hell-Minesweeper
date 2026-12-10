@@ -15,8 +15,16 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.audio.Sound;
 
 public class GameScreen implements Screen {
+
+    private Sound deathSound;
+
+    private float deathAnimationTime = 0f;
+    private boolean deathAnimationStarted = false;
+
+    private final float DEATH_ANIMATION_DURATION = 0.8f;
 
     private final int TILE_SIZE = 50;
     private int ROWS;
@@ -77,6 +85,9 @@ public class GameScreen implements Screen {
 
         camera = new OrthographicCamera();
         player = new Vector2();
+        deathSound = Gdx.audio.newSound(
+                Gdx.files.internal("freesound_community-dramatic-synth-echo-43970.mp3")
+        );
 
         updateCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         newGame();
@@ -123,6 +134,8 @@ public class GameScreen implements Screen {
         flagged = new boolean[ROWS][COLS];
         scoreRequested=false;
 
+        deathAnimationStarted = false;
+        deathAnimationTime = 0f;
         // Start in the exact center of the center tile.
         int centerRow = ROWS / 2;
         int centerCol = COLS / 2;
@@ -202,7 +215,13 @@ public class GameScreen implements Screen {
             // Automatically reveal the tile under the player.
             checkPlayerTile();
         }
-
+        if (deathAnimationStarted
+                && deathAnimationTime < DEATH_ANIMATION_DURATION) {
+            deathAnimationTime = Math.min(
+                    deathAnimationTime + delta,
+                    DEATH_ANIMATION_DURATION
+            );
+        }
         camera.update();
 
         shapeRenderer.setProjectionMatrix(camera.combined);
@@ -355,7 +374,11 @@ public class GameScreen implements Screen {
         if (mines[row][col]) {
 
             gameOver = true;
-
+            if (!deathAnimationStarted) {
+                deathAnimationStarted = true;
+                deathAnimationTime = 0f;
+                deathSound.play(0.8f);
+            }
             // Reveal all mines.
             for (int r = 0; r < ROWS; r++) {
                 for (int c = 0; c < COLS; c++) {
@@ -549,17 +572,61 @@ public class GameScreen implements Screen {
 
     private void drawPlayer() {
 
+        // Draw the normal yellow player while alive.
+        if (!deathAnimationStarted) {
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            shapeRenderer.setColor(Color.GOLD);
+            shapeRenderer.circle(
+                    player.x,
+                    player.y,
+                    PLAYER_SIZE / 2
+            );
+            shapeRenderer.end();
+            return;
+        }
+
+        // Animate the player disappearing and particles flying outward.
+        float progress = Math.min(
+                deathAnimationTime / DEATH_ANIMATION_DURATION,
+                1f
+        );
+        float alpha = 1f - progress;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
-        shapeRenderer.setColor(Color.GOLD);
+        // Shrinking yellow center.
+        float playerRadius = (PLAYER_SIZE / 2f) * (1f - progress);
+        if (playerRadius > 0f) {
+            shapeRenderer.setColor(1f, 0.8f, 0.05f, alpha);
+            shapeRenderer.circle(player.x, player.y, playerRadius);
+        }
 
-        shapeRenderer.circle(
-                player.x,
-                player.y,
-                PLAYER_SIZE / 2
-        );
+        // Twelve particles spread out from the player's position.
+        for (int i = 0; i < 12; i++) {
+            float angle = i * 30f;
+            float distance = 10f + progress * 48f;
+
+            float particleX = player.x
+                    + MathUtils.cosDeg(angle) * distance;
+            float particleY = player.y
+                    + MathUtils.sinDeg(angle) * distance;
+
+            float particleSize = 2f + (1f - progress) * 3f;
+
+            if (i % 2 == 0) {
+                shapeRenderer.setColor(1f, 0.78f, 0.05f, alpha);
+            } else {
+                shapeRenderer.setColor(1f, 0.38f, 0.04f, alpha);
+            }
+
+            shapeRenderer.circle(particleX, particleY, particleSize);
+        }
 
         shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     // --------------------------------
