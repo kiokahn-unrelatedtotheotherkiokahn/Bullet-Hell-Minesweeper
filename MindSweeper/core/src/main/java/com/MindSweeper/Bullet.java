@@ -1,55 +1,75 @@
 package com.MindSweeper;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Sprite;
-import com.badlogic.gdx.utils.Array;
-
-import java.awt.*;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
 
 public class Bullet {
-    private int selectedPattern = 0;
-    private int previousPattern = 0;
-    final int SMALLCIRCLEWIDTH = 32;
-    final int SMALLCIRCLEHEIGHT = 32;
-    final int KNIFEWIDTH = 46;
-    final int KNIFEHEIGHT = 82;
-    final int BIGCIRCLEWIDTH = 124;
-    final int BIGCIRCLEHEIGHT = 124;
-    Array<Sprite> bulletSprites = new Array<>();
-
-    // JUST IGNORE EVERYTHING IN THIS CLASS FOR NOW UNTIL I FIX IT
-
-
-
-    public void bullet(int endXpos, int endYpos, int speed){
-
-    }
-
-    private void spawnSmallBullet(float xPos, int yPos, int endXpos, int endYpos, int speed)
-    {
-        Texture smallCircleTexture = new Texture("redSmallCircle.png");
-        Sprite smallCircleSprite = new Sprite(smallCircleTexture);
-        Rectangle smallCircleHitbox = new Rectangle();
-        smallCircleSprite.setX(xPos);
-        smallCircleSprite.setY(yPos);
+    SpriteBatch batch = new SpriteBatch();
+    private Texture spriteTexture;
+    private Sprite sprite;
+    private Vector2 position = new Vector2();
+    private Vector2 target;
+    private Vector2 velocity = new Vector2();
+    private int endXpos;
+    private int endYPos;
+    private int speed;
+    private float delta;
+    private int bulletWidth;
+    private int bulletHeight;
 
 
-        bulletSprites.add(smallCircleSprite);
-    }
 
-    public void randomBulletPattern(Difficulty difficulty)
-    {
-        double BULLETDENSITY = difficulty.bulletDensity;
-        final int NUMBEROFPATTERNS = 2;
-        while (selectedPattern == previousPattern) { // Stops same bullet pattern happening twice in a row
-            selectedPattern = (int) (Math.random() * NUMBEROFPATTERNS);
+    public Bullet (String bulletType, int xPos, int yPos, int endXpos, int endYpos, int speed) {
+        this.speed = speed;
+        target = new Vector2(endXpos, endYpos);
+        switch (bulletType){
+            case "smallCircle":
+                spriteTexture = new Texture("redSmallCircle.png");
+                sprite = new Sprite(spriteTexture);
+                sprite.setScale(1f);
+                bulletWidth = 32;
+                bulletHeight = 32;
+                break;
+            case "bigCircle":
+                spriteTexture = new Texture("bigCircle.png");
+                sprite = new Sprite(spriteTexture);
+                sprite.setScale(2f);
+                bulletWidth = 128;
+                bulletHeight = 128;
+                break;
         }
-
-
-
-        previousPattern = selectedPattern;
+        sprite.setPosition(xPos, yPos);
     }
 
+    public void move(){
+        delta = Gdx.graphics.getDeltaTime();
+        position.set(sprite.getX(), sprite.getY());
+        velocity.set(target).sub(position).nor();
+        position.x += velocity.x * speed * delta;
+        position.y += velocity.y * speed * delta;
+        sprite.setPosition(position.x, position.y);
 
+        batch.begin();
+        sprite.draw(batch);
+        batch.end();
+    }
 
+    public float getY(){
+        return position.y;
+    }
+
+    public float getX(){
+        return position.x;
+    }
+
+    public int getBulletWidth(){
+        return bulletWidth;
+    }
+
+    public int getBulletHeight(){
+        return bulletHeight;
+    }
 }

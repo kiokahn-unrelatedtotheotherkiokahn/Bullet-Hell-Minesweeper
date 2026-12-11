@@ -11,8 +11,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.audio.Sound;
@@ -31,8 +33,13 @@ public class GameScreen implements Screen {
     private int COLS;
     private int MINES;
     private float PLAYER_SPEED;
+    private double BULLET_DENSITY;
+    private int BULLET_SPAWN_TIME;
+    private float bulletSpawnTimer;
     private float timer = 0;
 
+    private int screenHeight;
+    private int screenWidth;
     private float WORLD_WIDTH;
     private float WORLD_HEIGHT;
 
@@ -65,6 +72,13 @@ public class GameScreen implements Screen {
     private boolean won;
     private int revealedCount;
 
+    private Array<Bullet> bulletArray;
+    int previousRandomPattern = 0;
+    int currentRandomPattern = 0;
+    int NUMBEROFBULLETPATTERNS = 2;
+    Rectangle playerHitbox = new Rectangle();
+    Rectangle bulletHitbox = new Rectangle();
+
     public GameScreen(Main game, Difficulty difficulty) {
         this.game = game;
         this.difficulty = difficulty;
@@ -74,9 +88,14 @@ public class GameScreen implements Screen {
         COLS = difficulty.cols;
         MINES = difficulty.mines;
         PLAYER_SPEED = difficulty.playerSpeed;
+        BULLET_DENSITY = difficulty.bulletDensity;
+        BULLET_SPAWN_TIME = difficulty.bulletSpawnTime;
+        bulletSpawnTimer = BULLET_SPAWN_TIME;
 
         WORLD_WIDTH = COLS * TILE_SIZE;
         WORLD_HEIGHT = ROWS * TILE_SIZE;
+
+        bulletArray = new Array<>();
 
         shapeRenderer = new ShapeRenderer();
         batch = new SpriteBatch();
@@ -98,6 +117,9 @@ public class GameScreen implements Screen {
         if (width <= 0 || height <= 0) {
             return;
         }
+
+        screenHeight = Gdx.graphics.getHeight();
+        screenWidth = Gdx.graphics.getWidth();
 
         float aspect = (float) width / height;
 
@@ -191,7 +213,6 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-
         delta = Math.min(delta, 0.05f);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
@@ -207,6 +228,11 @@ public class GameScreen implements Screen {
 
         if (!gameOver && !won) {
             timer += delta;
+            bulletSpawnTimer -= delta;
+            if (bulletSpawnTimer <= 0){
+                //spawnBullets();
+                bulletSpawnTimer = BULLET_SPAWN_TIME;
+            }
             handleMovement(delta);
 
             // Handle clicks before automatically revealing.
@@ -227,15 +253,18 @@ public class GameScreen implements Screen {
         shapeRenderer.setProjectionMatrix(camera.combined);
         batch.setProjectionMatrix(camera.combined);
 
+
         drawBoard();
         drawPlayer();
         drawUI();
-
+        //handleBulletMovement();
+        //checkIfHit();
         // Restart after winning or losing.
-        if ((gameOver || won)
-                && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-
-            newGame();
+        if (gameOver || won) {
+                bulletArray.clear();
+                if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                    newGame();
+                }
         }
     }
 
@@ -372,22 +401,7 @@ public class GameScreen implements Screen {
 
         // Check for mine.
         if (mines[row][col]) {
-
-            gameOver = true;
-            if (!deathAnimationStarted) {
-                deathAnimationStarted = true;
-                deathAnimationTime = 0f;
-                deathSound.play(0.8f);
-            }
-            // Reveal all mines.
-            for (int r = 0; r < ROWS; r++) {
-                for (int c = 0; c < COLS; c++) {
-                    if (mines[r][c]) {
-                        revealed[r][c] = true;
-                    }
-                }
-            }
-
+            death();
             return;
         }
 
@@ -419,6 +433,22 @@ public class GameScreen implements Screen {
         }
     }
 
+    public void death(){
+        gameOver = true;
+        if (!deathAnimationStarted) {
+            deathAnimationStarted = true;
+            deathAnimationTime = 0f;
+            deathSound.play(0.8f);
+        }
+        // Reveal all mines.
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                if (mines[r][c]) {
+                    revealed[r][c] = true;
+                }
+            }
+        }
+    }
     // --------------------------------
     // COUNT NEARBY MINES
     // --------------------------------
@@ -724,9 +754,41 @@ public class GameScreen implements Screen {
     // SPAWN BULLET PATTERNS
     // --------------------------------
 
-    public void spawnBullets(){
 
+    /*public void spawnBullets() {
+        while (previousRandomPattern == currentRandomPattern){
+            currentRandomPattern = (int)(Math.random()*NUMBEROFBULLETPATTERNS)+1;
+        }
+        switch (currentRandomPattern){
+            case 1:
+                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth, screenHeight/2, 30));
+                break;
+            case 2:
+                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth, screenHeight/2, 30));
+                break;
+
+        }
+
+        previousRandomPattern = currentRandomPattern;
     }
+
+    public void handleBulletMovement() {
+        //playerHitbox.set(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE);
+        //System.out.println("Player X:" + player.x);
+        //System.out.println("Player Y:" + player.y);
+        for (Bullet bullet : bulletArray) {
+            //System.out.println("Bullet Y:"+bullet.getY());
+            //System.out.println("Bullet X:"+bullet.getX());
+            //System.out.println("Y distance:"+Math.abs(player.y - bullet.getY()));
+            System.out.println("X distance:"+Math.abs(player.x - bullet.getX()));
+            if (Math.abs(player.y - bullet.getY()) <= 100 && Math.abs(player.x - bullet.getX()) <= 100) {
+                death();
+                break;
+            }
+
+            bullet.move();
+        }
+    }*/
 
     // --------------------------------
     // FIREBASE GET SCORE
@@ -769,6 +831,7 @@ public class GameScreen implements Screen {
                     int first = readScore(fields, "time1");
                     int second = readScore(fields, "time2");
                     int third = readScore(fields, "time3");
+
 
                     // Lower times are better.
 
