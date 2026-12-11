@@ -11,12 +11,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.audio.Sound;
 
 public class GameScreen implements Screen {
@@ -33,12 +33,8 @@ public class GameScreen implements Screen {
     private int COLS;
     private int MINES;
     private float PLAYER_SPEED;
-    private int BULLET_SPAWN_TIME;
-    private float bulletSpawnTimer;
     private float timer = 0;
 
-    private int screenHeight;
-    private int screenWidth;
     private float WORLD_WIDTH;
     private float WORLD_HEIGHT;
 
@@ -71,6 +67,7 @@ public class GameScreen implements Screen {
     private boolean won;
     private int revealedCount;
 
+<<<<<<< HEAD
     private Array<Bullet> bulletArray;
     int previousRandomPattern = 0;
     int currentRandomPattern = 0;
@@ -78,6 +75,8 @@ public class GameScreen implements Screen {
     Rectangle playerHitbox = new Rectangle();
     Rectangle bulletHitbox = new Rectangle();
 
+=======
+>>>>>>> 99ab39e3f63c59803af49475045f27226c467ee1
     public GameScreen(Main game, Difficulty difficulty) {
         this.game = game;
         this.difficulty = difficulty;
@@ -87,13 +86,9 @@ public class GameScreen implements Screen {
         COLS = difficulty.cols;
         MINES = difficulty.mines;
         PLAYER_SPEED = difficulty.playerSpeed;
-        BULLET_SPAWN_TIME = difficulty.bulletSpawnTime;
-        bulletSpawnTimer = BULLET_SPAWN_TIME;
 
         WORLD_WIDTH = COLS * TILE_SIZE;
         WORLD_HEIGHT = ROWS * TILE_SIZE;
-
-        bulletArray = new Array<>();
 
         shapeRenderer = new ShapeRenderer();
         batch = new SpriteBatch();
@@ -115,9 +110,6 @@ public class GameScreen implements Screen {
         if (width <= 0 || height <= 0) {
             return;
         }
-
-        screenHeight = Gdx.graphics.getHeight();
-        screenWidth = Gdx.graphics.getWidth();
 
         float aspect = (float) width / height;
 
@@ -211,6 +203,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
+
         delta = Math.min(delta, 0.05f);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
@@ -226,6 +219,7 @@ public class GameScreen implements Screen {
 
         if (!gameOver && !won) {
             timer += delta;
+<<<<<<< HEAD
             bulletSpawnTimer -= delta;
 
             if (bulletSpawnTimer <= 0) {
@@ -238,6 +232,8 @@ public class GameScreen implements Screen {
             drawPlayer();
             drawUI();
 
+=======
+>>>>>>> 99ab39e3f63c59803af49475045f27226c467ee1
             handleMovement(delta);
             handleMouseInput();
             checkPlayerTile();
@@ -256,6 +252,7 @@ public class GameScreen implements Screen {
         shapeRenderer.setProjectionMatrix(camera.combined);
         batch.setProjectionMatrix(camera.combined);
 
+<<<<<<< HEAD
 
 
         //checkIfHit();
@@ -265,6 +262,17 @@ public class GameScreen implements Screen {
             if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
                 newGame();
             }
+=======
+        drawBoard();
+        drawPlayer();
+        drawUI();
+
+        // Restart after winning or losing.
+        if ((gameOver || won)
+                && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+
+            newGame();
+>>>>>>> 99ab39e3f63c59803af49475045f27226c467ee1
         }
     }
 
@@ -401,7 +409,22 @@ public class GameScreen implements Screen {
 
         // Check for mine.
         if (mines[row][col]) {
-            death();
+
+            gameOver = true;
+            if (!deathAnimationStarted) {
+                deathAnimationStarted = true;
+                deathAnimationTime = 0f;
+                deathSound.play(0.8f);
+            }
+            // Reveal all mines.
+            for (int r = 0; r < ROWS; r++) {
+                for (int c = 0; c < COLS; c++) {
+                    if (mines[r][c]) {
+                        revealed[r][c] = true;
+                    }
+                }
+            }
+
             return;
         }
 
@@ -433,22 +456,6 @@ public class GameScreen implements Screen {
         }
     }
 
-    public void death(){
-        gameOver = true;
-        if (!deathAnimationStarted) {
-            deathAnimationStarted = true;
-            deathAnimationTime = 0f;
-            deathSound.play(0.8f);
-        }
-        // Reveal all mines.
-        for (int r = 0; r < ROWS; r++) {
-            for (int c = 0; c < COLS; c++) {
-                if (mines[r][c]) {
-                    revealed[r][c] = true;
-                }
-            }
-        }
-    }
     // --------------------------------
     // COUNT NEARBY MINES
     // --------------------------------
@@ -751,6 +758,7 @@ public class GameScreen implements Screen {
     }
 
     // --------------------------------
+<<<<<<< HEAD
     // SPAWN BULLET PATTERNS
     // --------------------------------
 
@@ -868,17 +876,43 @@ public class GameScreen implements Screen {
     }
 
     // --------------------------------
+=======
+>>>>>>> 99ab39e3f63c59803af49475045f27226c467ee1
     // FIREBASE GET SCORE
     // --------------------------------
 
+
+// --------------------------------
+// GET FIREBASE SCORE
+// --------------------------------
+
+
+    // --------------------------------
+    // GET FIREBASE SCORES
+    // --------------------------------
+
     public void getScoreFromFirebase(int finalScore) {
+
+        // Make sure someone is logged in.
+        if (Main.currentUid == null || Main.idToken == null) {
+            Gdx.app.error("Firebase", "No player is logged in!");
+            return;
+        }
+
+        if (finalScore <= 0) {
+            Gdx.app.error("Firebase", "Invalid score!");
+            return;
+        }
+
+        // Each player gets a separate document for each difficulty.
+        String playerDocumentId = Main.currentUid + "_" + documentId;
 
         String url = "https://firestore.googleapis.com/v1/projects/"
                 + projectId
                 + "/databases/(default)/documents/"
                 + collection
                 + "/"
-                + documentId
+                + playerDocumentId
                 + "?key="
                 + apiKey;
 
@@ -886,6 +920,7 @@ public class GameScreen implements Screen {
                 new Net.HttpRequest(Net.HttpMethods.GET);
 
         request.setUrl(url);
+        request.setHeader("Authorization", "Bearer " + Main.idToken);
 
         Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
 
@@ -894,54 +929,72 @@ public class GameScreen implements Screen {
 
                 int status = httpResponse.getStatus().getStatusCode();
 
+                JsonValue fields = null;
+
                 if (status == 200) {
 
                     JsonValue base = new JsonReader().parse(
                             httpResponse.getResultAsString()
                     );
 
-                    JsonValue fields = base.get("fields");
+                    fields = base.get("fields");
 
-                    // Read existing leaderboard scores.
-                    // A value of 0 means an empty position.
+                } else if (status != 404) {
 
-                    int first = readScore(fields, "time1");
-                    int second = readScore(fields, "time2");
-                    int third = readScore(fields, "time3");
-
-
-                    // Lower times are better.
-
-                    if (first == 0 || finalScore < first) {
-
-                        third = second;
-                        second = first;
-                        first = finalScore;
-
-                    } else if (second == 0 || finalScore < second) {
-
-                        third = second;
-                        second = finalScore;
-
-                    } else if (third == 0 || finalScore < third) {
-
-                        third = finalScore;
-                    }
-
-                    // Upload the updated leaderboard.
-                    updateScoreInFirebase(first, second, third);
-
-                } else {
-
-                    Gdx.app.log("Firebase",
+                    Gdx.app.error("Firebase",
                             "GET Error: " + status
                                     + " - " + httpResponse.getResultAsString());
+                    return;
                 }
+
+                // Read existing scores.
+                int first = readScore(fields, "time1");
+                int second = readScore(fields, "time2");
+                int third = readScore(fields, "time3");
+
+                // Read existing usernames.
+                String firstUsername = readUsername(fields, "username1");
+                String secondUsername = readUsername(fields, "username2");
+                String thirdUsername = readUsername(fields, "username3");
+
+                // Lower times are better.
+
+                if (first == 0 || finalScore < first) {
+
+                    third = second;
+                    thirdUsername = secondUsername;
+
+                    second = first;
+                    secondUsername = firstUsername;
+
+                    first = finalScore;
+                    firstUsername = Main.currentUsername;
+
+                } else if (second == 0 || finalScore < second) {
+
+                    third = second;
+                    thirdUsername = secondUsername;
+
+                    second = finalScore;
+                    secondUsername = Main.currentUsername;
+
+                } else if (third == 0 || finalScore < third) {
+
+                    third = finalScore;
+                    thirdUsername = Main.currentUsername;
+                }
+
+                // Upload the updated scores.
+                updateScoreInFirebase(
+                        firstUsername, first,
+                        secondUsername, second,
+                        thirdUsername, third
+                );
             }
 
             @Override
             public void failed(Throwable t) {
-                Gdx.app.log("Firebase", "Connection Error", t);
+                Gdx.app.error("Firebase", "Connection Error", t);
             }
 
             @Override
@@ -969,21 +1022,48 @@ public class GameScreen implements Screen {
 
 
     // --------------------------------
+    // READ FIREBASE USERNAME
+    // --------------------------------
+
+    private String readUsername(JsonValue fields, String fieldName) {
+
+        if (fields == null || fields.get(fieldName) == null) {
+            return "";
+        }
+
+        return fields.get(fieldName).getString("stringValue", "");
+    }
+
+
+    // --------------------------------
     // FIREBASE UPDATE SCORE
     // --------------------------------
 
-    public void updateScoreInFirebase(int first, int second, int third) {
+    public void updateScoreInFirebase(
+            String firstUsername, int first,
+            String secondUsername, int second,
+            String thirdUsername, int third) {
+
+        if (Main.currentUid == null || Main.idToken == null) {
+            Gdx.app.error("Firebase", "No player is logged in!");
+            return;
+        }
+
+        String playerDocumentId = documentId;
 
         String url = "https://firestore.googleapis.com/v1/projects/"
                 + projectId
                 + "/databases/(default)/documents/"
                 + collection
                 + "/"
-                + documentId
+                + playerDocumentId
                 + "?key="
                 + apiKey
+                + "&updateMask.fieldPaths=username1"
                 + "&updateMask.fieldPaths=time1"
+                + "&updateMask.fieldPaths=username2"
                 + "&updateMask.fieldPaths=time2"
+                + "&updateMask.fieldPaths=username3"
                 + "&updateMask.fieldPaths=time3";
 
         Net.HttpRequest request =
@@ -992,17 +1072,41 @@ public class GameScreen implements Screen {
         request.setUrl(url);
         request.setHeader("Content-Type", "application/json");
         request.setHeader("X-HTTP-Method-Override", "PATCH");
+        request.setHeader("Authorization", "Bearer " + Main.idToken);
 
+        // Build valid JSON using LibGDX.
+        JsonValue fields = new JsonValue(JsonValue.ValueType.object);
 
+        JsonValue username1 = new JsonValue(JsonValue.ValueType.object);
+        username1.addChild("stringValue", new JsonValue(firstUsername));
+        fields.addChild("username1", username1);
 
-        String jsonBody =
-                "{"
-                        + "\"fields\": {"
-                        + "\"time1\": { \"integerValue\": \"" + first + "\" },"
-                        + "\"time2\": { \"integerValue\": \"" + second + "\" },"
-                        + "\"time3\": { \"integerValue\": \"" + third + "\" }"
-                        + "}"
-                        + "}";
+        JsonValue time1 = new JsonValue(JsonValue.ValueType.object);
+        time1.addChild("integerValue", new JsonValue(String.valueOf(first)));
+        fields.addChild("time1", time1);
+
+        JsonValue username2 = new JsonValue(JsonValue.ValueType.object);
+        username2.addChild("stringValue", new JsonValue(secondUsername));
+        fields.addChild("username2", username2);
+
+        JsonValue time2 = new JsonValue(JsonValue.ValueType.object);
+        time2.addChild("integerValue", new JsonValue(String.valueOf(second)));
+        fields.addChild("time2", time2);
+
+        JsonValue username3 = new JsonValue(JsonValue.ValueType.object);
+        username3.addChild("stringValue", new JsonValue(thirdUsername));
+        fields.addChild("username3", username3);
+
+        JsonValue time3 = new JsonValue(JsonValue.ValueType.object);
+        time3.addChild("integerValue", new JsonValue(String.valueOf(third)));
+        fields.addChild("time3", time3);
+
+        JsonValue root = new JsonValue(JsonValue.ValueType.object);
+        root.addChild("fields", fields);
+
+        String jsonBody = root.toJson(JsonWriter.OutputType.json);
+
+        Gdx.app.log("Firebase JSON", jsonBody);
 
         request.setContent(jsonBody);
 
@@ -1016,14 +1120,15 @@ public class GameScreen implements Screen {
                 if (status == 200) {
 
                     Gdx.app.log("Firebase",
-                            "Leaderboard updated!"
-                                    + "\n1st time: " + first
-                                    + "\n2nd time: " + second
-                                    + "\n3rd time: " + third);
+                            "Personal leaderboard updated for "
+                                    + Main.currentUsername
+                                    + "\n1st: " + firstUsername + " - " + first
+                                    + "\n2nd: " + secondUsername + " - " + second
+                                    + "\n3rd: " + thirdUsername + " - " + third);
 
                 } else {
 
-                    Gdx.app.log("Firebase",
+                    Gdx.app.error("Firebase",
                             "Update Error: " + status
                                     + " - " + httpResponse.getResultAsString());
                 }
@@ -1031,7 +1136,7 @@ public class GameScreen implements Screen {
 
             @Override
             public void failed(Throwable t) {
-                Gdx.app.log("Firebase", "Connection Error", t);
+                Gdx.app.error("Firebase", "Connection Error", t);
             }
 
             @Override
@@ -1040,6 +1145,8 @@ public class GameScreen implements Screen {
             }
         });
     }
+
+
 
 
 
@@ -1077,3 +1184,4 @@ public class GameScreen implements Screen {
         font.dispose();
     }
 }
+
