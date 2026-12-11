@@ -29,7 +29,7 @@ public class Bullet {
             case "smallCircle":
                 spriteTexture = new Texture("redSmallCircle.png");
                 sprite = new Sprite(spriteTexture);
-                sprite.setScale(1f);
+                sprite.setScale(1.5f);
                 bulletWidth = 32;
                 bulletHeight = 32;
                 break;
@@ -58,11 +58,11 @@ public class Bullet {
     }
 
     public float getY(){
-        return position.y;
+        return sprite.getY();
     }
 
     public float getX(){
-        return position.x;
+        return sprite.getX();
     }
 
     public int getBulletWidth(){

@@ -33,7 +33,6 @@ public class GameScreen implements Screen {
     private int COLS;
     private int MINES;
     private float PLAYER_SPEED;
-    private double BULLET_DENSITY;
     private int BULLET_SPAWN_TIME;
     private float bulletSpawnTimer;
     private float timer = 0;
@@ -75,7 +74,7 @@ public class GameScreen implements Screen {
     private Array<Bullet> bulletArray;
     int previousRandomPattern = 0;
     int currentRandomPattern = 0;
-    int NUMBEROFBULLETPATTERNS = 2;
+    int NUMBEROFBULLETPATTERNS = 4;
     Rectangle playerHitbox = new Rectangle();
     Rectangle bulletHitbox = new Rectangle();
 
@@ -88,7 +87,6 @@ public class GameScreen implements Screen {
         COLS = difficulty.cols;
         MINES = difficulty.mines;
         PLAYER_SPEED = difficulty.playerSpeed;
-        BULLET_DENSITY = difficulty.bulletDensity;
         BULLET_SPAWN_TIME = difficulty.bulletSpawnTime;
         bulletSpawnTimer = BULLET_SPAWN_TIME;
 
@@ -230,8 +228,8 @@ public class GameScreen implements Screen {
             timer += delta;
             bulletSpawnTimer -= delta;
             if (bulletSpawnTimer <= 0){
-                //spawnBullets();
                 bulletSpawnTimer = BULLET_SPAWN_TIME;
+                spawnBullets();
             }
             handleMovement(delta);
 
@@ -257,7 +255,7 @@ public class GameScreen implements Screen {
         drawBoard();
         drawPlayer();
         drawUI();
-        //handleBulletMovement();
+        handleBulletMovement();
         //checkIfHit();
         // Restart after winning or losing.
         if (gameOver || won) {
@@ -755,18 +753,30 @@ public class GameScreen implements Screen {
     // --------------------------------
 
 
-    /*public void spawnBullets() {
+    public void spawnBullets() {
         while (previousRandomPattern == currentRandomPattern){
             currentRandomPattern = (int)(Math.random()*NUMBEROFBULLETPATTERNS)+1;
         }
         switch (currentRandomPattern){
             case 1:
-                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth, screenHeight/2, 30));
+                for (int i = 1; i <= 10; i++) {
+                    bulletArray.add(new Bullet("smallCircle", screenWidth, (screenHeight / 10) * i, -100, (screenHeight / 10)*i, 600));
+                }
                 break;
             case 2:
-                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth, screenHeight/2, 30));
+                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth+100, (screenHeight/2)+1, 75));
                 break;
-
+            case 3:
+                bulletArray.add(new Bullet("bigCircle", 0, 0, screenWidth+100, screenHeight+100, 400));
+                bulletArray.add(new Bullet("bigCircle", screenWidth, 0, 0-100, screenHeight+100, 400));
+                bulletArray.add(new Bullet("bigCircle", screenWidth, screenHeight, 0-150, 0-150, 400));
+                bulletArray.add(new Bullet("bigCircle", 0, screenHeight, screenWidth+100, 0-100, 400));
+                break;
+            case 4:
+                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,-100,-400,500));
+                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,-100,200,500));
+                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,300,-300,500));
+                break;
         }
 
         previousRandomPattern = currentRandomPattern;
@@ -780,15 +790,15 @@ public class GameScreen implements Screen {
             //System.out.println("Bullet Y:"+bullet.getY());
             //System.out.println("Bullet X:"+bullet.getX());
             //System.out.println("Y distance:"+Math.abs(player.y - bullet.getY()));
-            System.out.println("X distance:"+Math.abs(player.x - bullet.getX()));
-            if (Math.abs(player.y - bullet.getY()) <= 100 && Math.abs(player.x - bullet.getX()) <= 100) {
-                death();
-                break;
-            }
+            //System.out.println("X distance:"+Math.abs(player.x - bullet.getX()));
+            //if (Math.abs(player.y - bullet.getY()) <= 100 && Math.abs(player.x - bullet.getX()) <= 100) {
+                //death();
+                //break;
+            //}
 
             bullet.move();
         }
-    }*/
+    }
 
     // --------------------------------
     // FIREBASE GET SCORE
