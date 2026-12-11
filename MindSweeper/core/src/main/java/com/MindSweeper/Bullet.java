@@ -1,75 +1,82 @@
 package com.MindSweeper;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Sprite;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 
 public class Bullet {
-    SpriteBatch batch = new SpriteBatch();
     private Texture spriteTexture;
     private Sprite sprite;
     private Vector2 position = new Vector2();
     private Vector2 target;
     private Vector2 velocity = new Vector2();
-    private int endXpos;
-    private int endYPos;
-    private int speed;
-    private float delta;
+    private float speed;
     private int bulletWidth;
     private int bulletHeight;
 
-
-
-    public Bullet (String bulletType, int xPos, int yPos, int endXpos, int endYpos, int speed) {
+    public Bullet(String bulletType, float xPos, float yPos, float endXpos, float endYpos, float speed) {
         this.speed = speed;
         target = new Vector2(endXpos, endYpos);
-        switch (bulletType){
+
+        switch (bulletType) {
             case "smallCircle":
                 spriteTexture = new Texture("redSmallCircle.png");
                 sprite = new Sprite(spriteTexture);
                 sprite.setScale(1.5f);
-                bulletWidth = 32;
-                bulletHeight = 32;
                 break;
+
             case "bigCircle":
                 spriteTexture = new Texture("bigCircle.png");
                 sprite = new Sprite(spriteTexture);
                 sprite.setScale(2f);
-                bulletWidth = 128;
-                bulletHeight = 128;
                 break;
         }
+
+        bulletWidth = (int)(sprite.getWidth() * sprite.getScaleX());
+        bulletHeight = (int)(sprite.getHeight() * sprite.getScaleY());
+
+        sprite.setSize(bulletWidth, bulletHeight);
         sprite.setPosition(xPos, yPos);
     }
 
-    public void move(){
-        delta = Gdx.graphics.getDeltaTime();
+    public void move(float delta) {
         position.set(sprite.getX(), sprite.getY());
         velocity.set(target).sub(position).nor();
+
         position.x += velocity.x * speed * delta;
         position.y += velocity.y * speed * delta;
-        sprite.setPosition(position.x, position.y);
 
-        batch.begin();
-        sprite.draw(batch);
-        batch.end();
+        sprite.setPosition(position.x, position.y);
     }
 
-    public float getY(){
+    public void draw(com.badlogic.gdx.graphics.g2d.SpriteBatch batch) {
+        sprite.draw(batch);
+    }
+
+    public float getY() {
         return sprite.getY();
     }
 
-    public float getX(){
+    public float getX() {
         return sprite.getX();
     }
 
-    public int getBulletWidth(){
+    public int getBulletWidth() {
         return bulletWidth;
     }
 
-    public int getBulletHeight(){
+    public int getBulletHeight() {
         return bulletHeight;
+    }
+
+    public boolean isOffScreen(float worldWidth, float worldHeight) {
+        return sprite.getX() + bulletWidth < -200
+                || sprite.getX() > worldWidth + 200
+                || sprite.getY() + bulletHeight < -200
+                || sprite.getY() > worldHeight + 200;
+    }
+
+    public void dispose() {
+        spriteTexture.dispose();
     }
 }

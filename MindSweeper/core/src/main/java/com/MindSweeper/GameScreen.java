@@ -74,7 +74,7 @@ public class GameScreen implements Screen {
     private Array<Bullet> bulletArray;
     int previousRandomPattern = 0;
     int currentRandomPattern = 0;
-    int NUMBEROFBULLETPATTERNS = 4;
+    int NUMBEROFBULLETPATTERNS = 3;
     Rectangle playerHitbox = new Rectangle();
     Rectangle bulletHitbox = new Rectangle();
 
@@ -227,17 +227,22 @@ public class GameScreen implements Screen {
         if (!gameOver && !won) {
             timer += delta;
             bulletSpawnTimer -= delta;
-            if (bulletSpawnTimer <= 0){
+
+            if (bulletSpawnTimer <= 0) {
                 bulletSpawnTimer = BULLET_SPAWN_TIME;
                 spawnBullets();
             }
+
+            drawBoard();
+            drawBullets();
+            drawPlayer();
+            drawUI();
+
             handleMovement(delta);
-
-            // Handle clicks before automatically revealing.
             handleMouseInput();
-
-            // Automatically reveal the tile under the player.
             checkPlayerTile();
+            handleBulletMovement(delta);;
+            checkBulletCollisions();
         }
         if (deathAnimationStarted
                 && deathAnimationTime < DEATH_ANIMATION_DURATION) {
@@ -252,17 +257,14 @@ public class GameScreen implements Screen {
         batch.setProjectionMatrix(camera.combined);
 
 
-        drawBoard();
-        drawPlayer();
-        drawUI();
-        handleBulletMovement();
+
         //checkIfHit();
         // Restart after winning or losing.
         if (gameOver || won) {
-                bulletArray.clear();
-                if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-                    newGame();
-                }
+            bulletArray.clear();
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                newGame();
+            }
         }
     }
 
@@ -754,50 +756,115 @@ public class GameScreen implements Screen {
 
 
     public void spawnBullets() {
-        while (previousRandomPattern == currentRandomPattern){
-            currentRandomPattern = (int)(Math.random()*NUMBEROFBULLETPATTERNS)+1;
+        while (previousRandomPattern == currentRandomPattern) {
+            currentRandomPattern = (int)(Math.random() * NUMBEROFBULLETPATTERNS) + 1;
         }
-        switch (currentRandomPattern){
+
+        switch (currentRandomPattern) {
             case 1:
                 for (int i = 1; i <= 10; i++) {
-                    bulletArray.add(new Bullet("smallCircle", screenWidth, (screenHeight / 10) * i, -100, (screenHeight / 10)*i, 600));
+                    bulletArray.add(new Bullet(
+                            "smallCircle",
+                            WORLD_WIDTH + 50,
+                            (WORLD_HEIGHT / 10f) * i,
+                            -100,
+                            (WORLD_HEIGHT / 10f) * i,
+                            600
+                    ));
                 }
                 break;
+
             case 2:
-                bulletArray.add(new Bullet("smallCircle", 0, screenHeight/2, screenWidth+100, (screenHeight/2)+1, 75));
+                bulletArray.add(new Bullet(
+                        "smallCircle",
+                        -50,
+                        WORLD_HEIGHT / 2f,
+                        WORLD_WIDTH + 100,
+                        WORLD_HEIGHT / 2f,
+                        300
+                ));
                 break;
+
             case 3:
-                bulletArray.add(new Bullet("bigCircle", 0, 0, screenWidth+100, screenHeight+100, 400));
-                bulletArray.add(new Bullet("bigCircle", screenWidth, 0, 0-100, screenHeight+100, 400));
-                bulletArray.add(new Bullet("bigCircle", screenWidth, screenHeight, 0-150, 0-150, 400));
-                bulletArray.add(new Bullet("bigCircle", 0, screenHeight, screenWidth+100, 0-100, 400));
-                break;
-            case 4:
-                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,-100,-400,500));
-                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,-100,200,500));
-                bulletArray.add(new Bullet("smallCircle", screenWidth, screenHeight,300,-300,500));
+                bulletArray.add(new Bullet(
+                        "bigCircle",
+                        -100,
+                        -100,
+                        WORLD_WIDTH + 100,
+                        WORLD_HEIGHT + 100,
+                        400
+                ));
+                bulletArray.add(new Bullet(
+                        "bigCircle",
+                        WORLD_WIDTH + 100,
+                        -100,
+                        -100,
+                        WORLD_HEIGHT + 100,
+                        400
+                ));
+                bulletArray.add(new Bullet(
+                        "bigCircle",
+                        WORLD_WIDTH + 100,
+                        WORLD_HEIGHT + 100,
+                        -100,
+                        -100,
+                        400
+                ));
+                bulletArray.add(new Bullet(
+                        "bigCircle",
+                        -100,
+                        WORLD_HEIGHT + 100,
+                        WORLD_WIDTH + 100,
+                        -100,
+                        400
+                ));
                 break;
         }
 
         previousRandomPattern = currentRandomPattern;
     }
 
-    public void handleBulletMovement() {
-        //playerHitbox.set(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE);
-        //System.out.println("Player X:" + player.x);
-        //System.out.println("Player Y:" + player.y);
-        for (Bullet bullet : bulletArray) {
-            //System.out.println("Bullet Y:"+bullet.getY());
-            //System.out.println("Bullet X:"+bullet.getX());
-            //System.out.println("Y distance:"+Math.abs(player.y - bullet.getY()));
-            //System.out.println("X distance:"+Math.abs(player.x - bullet.getX()));
-            //if (Math.abs(player.y - bullet.getY()) <= 100 && Math.abs(player.x - bullet.getX()) <= 100) {
-                //death();
-                //break;
-            //}
+    private void checkBulletCollisions() {
+        playerHitbox.set(
+                player.x - PLAYER_SIZE / 2f,
+                player.y - PLAYER_SIZE / 2f,
+                PLAYER_SIZE,
+                PLAYER_SIZE
+        );
 
-            bullet.move();
+        for (Bullet bullet : bulletArray) {
+            bulletHitbox.set(
+                    bullet.getX(),
+                    bullet.getY(),
+                    bullet.getBulletWidth(),
+                    bullet.getBulletHeight()
+            );
+
+            if (playerHitbox.overlaps(bulletHitbox)) {
+                death();
+                return;
+            }
         }
+    }
+
+    public void handleBulletMovement(float delta) {
+        for (int i = bulletArray.size - 1; i >= 0; i--) {
+            Bullet bullet = bulletArray.get(i);
+            bullet.move(delta);
+
+            if (bullet.isOffScreen(WORLD_WIDTH, WORLD_HEIGHT)) {
+                bullet.dispose();
+                bulletArray.removeIndex(i);
+            }
+        }
+    }
+
+    private void drawBullets() {
+        batch.begin();
+        for (Bullet bullet : bulletArray) {
+            bullet.draw(batch);
+        }
+        batch.end();
     }
 
     // --------------------------------
